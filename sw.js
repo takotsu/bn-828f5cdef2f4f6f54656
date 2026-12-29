@@ -1,5 +1,5 @@
 'use strict';
-const root=self.registration.scope,version='f2443f5f1c5de509',cacheId=root+version;
+const root=self.registration.scope,version='f14d3c4e017f92e8',cacheId=root+version;
 const files=['index.html','game.bin','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheId);
@@ -7,7 +7,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  const game=await cache.match(root+'game.bin'),page=await cache.match(root+'index.html');
  const sha=await crypto.subtle.digest('SHA-256',await game.arrayBuffer());
  const id=Array.from(new Uint8Array(sha),v=>v.toString(16).padStart(2,'0')).join('');
- if(id!=='f2443f5f1c5de509bd6d74e3c25d8ae230920beedd01703a99501355721e0c91'||!(await page.text()).includes(version))throw new Error('Incomplete update');
+ if(id!=='f14d3c4e017f92e81a6fd2a5c3e7cbb5f905febf456a715d047bd0710161dd3f'||!(await page.text()).includes(version))throw new Error('Incomplete update');
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
