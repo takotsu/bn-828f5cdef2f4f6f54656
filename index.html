@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101329"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<title>Beat Ninja</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:25px;display:grid;place-items:center;min-height:95svh;background:radial-gradient(ellipse at top,#313456,#101329 70%);color:#faf6e9;font:600 16px/1.7 system-ui}main{width:min(100%,370px);text-align:center}h1{font:bold 36px Arial;margin:8px}span{color:#ffcd72}img{border-radius:28px}button,input{padding:14px;width:100%;margin:6px 0;border-radius:13px;border:0;font:inherit}input{background:#232941;color:#fff;border:1px solid #8186b0}button{background:#ffcf75;color:#161934}small{display:block;color:#c6cbe0;text-align:left;font-size:13px}p{margin:20px auto}</style></head>
+<body><main><img width="106" height="106" src="icon-180.png" alt=""><h1>Beat<span>Ninja</span></h1>
+<p id="msg">ゲームを準備しています…</p><section id="unlock" hidden>
+<small>ホーム画面から初めて開くときに表示されたら、Safariで専用リンクを開き「起動キーをコピー」を押して、ここに貼り付けてください。</small>
+<input type="password" id="pass" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="起動キー または 専用リンク"><button id="proceed">ゲームを開く</button></section>
+<button id="again" hidden>再試行</button></main>
+<script>
+(async()=>{
+const el=id=>document.getElementById(id),root=new URL('./',location.href).href;
+const version='baf7d1df23fc0d2f',cacheId=root+version,storeId=root+'bn-secret';
+const setMsg=t=>el('msg').textContent=t;
+let saved='';
+try{saved=localStorage.getItem(storeId)||''}catch{}
+const clean=s=>s.trim().split('#').pop().replace(/^k=/,'').trim();
+const valid=s=>/^[A-Za-z0-9_-]{22}$/.test(s);
+let raw=clean(location.hash)||saved;
+let prepared,cache,ready=false,worker;
+const fail=()=>{setMsg('初回の保存には通信が必要です。ネットにつないでから再試行してください。');el('again').hidden=false};
+el('again').onclick=()=>location.reload();
+if(!isSecureContext||!crypto.subtle){setMsg('専用のHTTPSリンクをSafariまたはChromeで開いてください。');return}
+async function offline(){
+ if(!('serviceWorker' in navigator)||!('caches' in window))return;
+ cache=await caches.open(cacheId);
+ if((await navigator.serviceWorker.getRegistration(root))?.active&&await cache.match(root+'game.bin')&&await cache.match(root+'index.html')){
+  ready=true;
+  navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+  return
+ }
+ const reg=await navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'});
+ await navigator.serviceWorker.ready;
+ if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,1000)});
+ ready=!!(reg.active&&navigator.serviceWorker.controller&&await cache.match(root+'game.bin')&&await cache.match(root+'index.html'))
+}
+const setup=Promise.race([offline().catch(()=>{}),new Promise(r=>setTimeout(r,10000))]);
+async function load(){
+ el('proceed').disabled=true;
+ const code=clean(raw);
+ if(!valid(code)){ask('専用のQRコードから開いてください。');return}
+ setMsg('端末にゲームを保存しています…');
+ await setup;
+ let bytes;
+ try{
+  const file=(await cache?.match(root+'game.bin'))||await fetch('game.bin',{cache:'no-store'});
+  if(!file.ok)throw Error();
+  bytes=new Uint8Array(await file.arrayBuffer())
+ }catch{fail();return}
+ let html;
+ try{
+  const bin=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'=='),x=>x.charCodeAt(0));
+  const key=await crypto.subtle.importKey('raw',bin,'AES-GCM',false,['decrypt']);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12));
+  html=new TextDecoder().decode(plain)
+ }catch{ask('起動キーを確認してください。');return}
+ try{localStorage.setItem(storeId,code)}catch{ready=false}
+ // The personalized launch URL only exists in the device cache.
+ let manifest='app.webmanifest';
+ if(ready){
+  try{
+   const data=await (await cache.match(root+'app.webmanifest')).json();
+   data.start_url=root+'#'+code;
+   await cache.put(root+'launch.webmanifest',new Response(JSON.stringify(data),{headers:{'Content-Type':'application/manifest+json'}}));
+   manifest='launch.webmanifest';
+  }catch{ready=false}
+ }
+ const localKey=location.hash||'#'+code;
+ if(!location.hash)history.replaceState(null,'',localKey);
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if(ready&&standalone)navigator.storage?.persist?.().catch(()=>{});
+ const head='<meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-title" content="Beat Ninja"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="'+manifest+'"><meta name="offline" content="'+(ready?'ready':'online')+'">';
+ document.open();document.write(html.replace('</head>',head+'</head>'));document.close();
+}
+function ask(text){setMsg(text);el('unlock').hidden=false;el('proceed').disabled=false}
+el('proceed').onclick=()=>{raw=el('pass').value;load().catch(fail)};
+el('pass').onkeydown=e=>{if(e.key==='Enter')el('proceed').click()};
+if(!raw)ask('初回の起動キーを入力してください。');else await load()
+})()
+</script></body></html>
