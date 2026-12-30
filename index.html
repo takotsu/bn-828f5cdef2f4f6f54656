@@ -15,7 +15,7 @@
 <script>
 (async()=>{
 const el=id=>document.getElementById(id),root=new URL('./',location.href).href;
-const version='d8bbdd45d33a0996',cacheId=root+version,storeId=root+'bn-secret';
+const version='bdd6f10b257f10db',cacheId=root+version,storeId=root+'bn-secret';
 const setMsg=t=>el('msg').textContent=t;
 let saved='';
 try{saved=localStorage.getItem(storeId)||''}catch{}
@@ -74,7 +74,7 @@ async function load(){
  if(!location.hash)history.replaceState(null,'',localKey);
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if(ready&&standalone)navigator.storage?.persist?.().catch(()=>{});
- const head='<meta name="bn-build" content="d8bbdd45d33a0996"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-title" content="Beat Ninja"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="'+manifest+'"><meta name="offline" content="'+(ready?'ready':'online')+'">';
+ const head='<meta name="bn-build" content="bdd6f10b257f10db"><meta name="referrer" content="no-referrer"><meta name="apple-mobile-web-app-title" content="Beat Ninja"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="'+manifest+'"><meta name="offline" content="'+(ready?'ready':'online')+'">';
  document.open();document.write(html.replace('</head>',head+'</head>'));document.close();
 }
 function ask(text){setMsg(text);el('unlock').hidden=false;el('proceed').disabled=false}
