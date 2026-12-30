@@ -1,5 +1,5 @@
 'use strict';
-const root=self.registration.scope,version='cfbe2c75d9d6e385',cacheId=root+version;
+const root=self.registration.scope,version='d8bbdd45d33a0996',cacheId=root+version;
 const files=['index.html','game.bin','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(cacheId);
@@ -7,7 +7,7 @@ self.addEventListener('install',e=>e.waitUntil((async()=>{
  const game=await cache.match(root+'game.bin'),page=await cache.match(root+'index.html');
  const sha=await crypto.subtle.digest('SHA-256',await game.arrayBuffer());
  const id=Array.from(new Uint8Array(sha),v=>v.toString(16).padStart(2,'0')).join('');
- if(id!=='cfbe2c75d9d6e385c11b6ab33b320baa5138e60ef3384e19afadbef107e95ac8'||!(await page.text()).includes(version))throw new Error('Incomplete update');
+ if(id!=='d8bbdd45d33a0996e5b393aa99ae1ff56bd99d6107c9bf1ff2520c063606d984'||!(await page.text()).includes(version))throw new Error('Incomplete update');
  await self.skipWaiting()
 })()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
@@ -28,5 +28,5 @@ self.addEventListener('fetch',e=>{
 })
 
 self.addEventListener('message',e=>{
- if(e.data==='beat-ninja-version'&&e.ports[0])e.ports[0].postMessage({version:'1.7.5',build:version})
+ if(e.data==='beat-ninja-version'&&e.ports[0])e.ports[0].postMessage({version:'1.7.6',build:version})
 });
